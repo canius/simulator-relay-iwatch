@@ -19,6 +19,7 @@ sim-relay \(version): relay between paired iPhone and Apple Watch simulators
   auto-wake on|off              background wake of the phone app
   simulate online|offline|delay <ms>
   reset                         clear queues, contexts and simulation
+  delete                        remove the session of apps that are no longer running
   web                           open the control page
 
 Options: --device <udid> --bundle-id <id> --port <port> --json
@@ -87,7 +88,7 @@ func run() throws {
 
     let perCommand: [String: (valued: Set<String>, flags: Set<String>)] = [
         "serve": (["state-dir"], ["launchd"]), "install": ([], []), "uninstall": ([], []), "status": ([], []), "web": ([], []),
-        "check": (["require", "timeout"], []), "mark": ([], []), "reset": ([], []), "auto-wake": ([], []), "simulate": ([], []),
+        "check": (["require", "timeout"], []), "mark": ([], []), "reset": ([], []), "delete": ([], []), "auto-wake": ([], []), "simulate": ([], []),
         "wait": (["path", "type", "direction", "stage", "timeout", "after-seq"], ["allow-retry"]),
         "log": (["since", "after-seq"], []), "wake": (["target"], []),
     ]
@@ -150,6 +151,9 @@ func run() throws {
     case "reset":
         let report = try control("/api/reset")
         emit(report, report.domain.map { "reset \($0)" } ?? "nothing to reset")
+    case "delete":
+        let report = try control("/api/delete")
+        emit(report, "deleted \(report.domain ?? "")")
     case "auto-wake":
         emit(try control("/api/auto-wake", ["value": arguments.positional[0]]), "auto-wake \(arguments.positional[0])")
     case "simulate":

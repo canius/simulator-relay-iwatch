@@ -208,7 +208,7 @@ public final class RelayServer {
 
     private func route(_ request: HTTPRequest, _ peer: Peer) throws {
         let query = request.query
-        let changing: Set = ["/api/mark", "/api/reset", "/api/simulate", "/api/auto-wake", "/api/launch"]
+        let changing: Set = ["/api/mark", "/api/reset", "/api/delete", "/api/simulate", "/api/auto-wake", "/api/launch"]
         guard request.method == (changing.contains(request.path) ? "POST" : "GET") else {
             return peer.respond(.json(APIError(.usage, "method not allowed"), status: 405))
         }
@@ -237,6 +237,12 @@ public final class RelayServer {
                 return peer.respond(.json(ControlReport(ok: true)))
             }
             peer.respond(.json(ControlReport(ok: true, domain: domain.id, mark: engine.reset(domain))))
+        case "/api/delete":
+            let domain = try select(query, required: true)!
+            guard engine.delete(domain) else {
+                throw APIError(.environment, "session \(domain.id) is still in use; shut down both simulators first")
+            }
+            peer.respond(.json(ControlReport(ok: true, domain: domain.id)))
         case "/api/auto-wake":
             guard let on = ["on": true, "off": false][query["value"] ?? ""] else { throw APIError(.usage, "auto-wake expects on or off") }
             let domain = try select(query, required: true)!

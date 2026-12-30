@@ -162,6 +162,12 @@ sim-relay auto-wake off
 
 `sim-relay reset` 会取消以上设置，恢复正常并重新开启自动唤醒。
 
+删除不再使用的会话（网页上对应“删除”按钮）。任一端 App 仍在连接，或手机还挂着唤醒请求时会拒绝删除，先关闭两端模拟器即可。模拟器本身的配对不受影响，App 再次启动时会重新接入：
+
+```bash
+sim-relay delete
+```
+
 同时运行多对模拟器或多个 App 时，用 `--device <UDID>` 和 `--bundle-id <手机 App 的 bundle ID>` 指定目标。
 
 ## 已知局限

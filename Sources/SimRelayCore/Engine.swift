@@ -754,6 +754,14 @@ public final class RelayEngine {
         return mark
     }
 
+    func delete(_ domain: Domain) -> Bool {
+        guard domain.phone.link == nil, domain.watch.link == nil, domain.phone.wakes.isEmpty else { return false }
+        for waiter in waiters.values where waiter.domain === domain { complete(waiter, .environment("session deleted")) }
+        _ = reset(domain)
+        domains[domain.id] = nil
+        return true
+    }
+
     private func clearInstallation(_ domain: Domain, _ side: Side) {
         for owner in [domain.phone, domain.watch] {
             for item in owner.items {

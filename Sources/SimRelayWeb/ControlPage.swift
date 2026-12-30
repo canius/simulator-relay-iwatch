@@ -26,7 +26,8 @@ public enum ControlPage {
     .side span { display: block; overflow-wrap: anywhere; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     button { font: inherit; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
-    button:hover { border-color: var(--muted); }
+    button:hover:enabled { border-color: var(--muted); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
     button:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
     .scroll { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -83,6 +84,12 @@ public enum ControlPage {
         ["正常", "/api/simulate", { mode: "online" }], ["断线", "/api/simulate", { mode: "offline" }],
         ["延迟 1 秒", "/api/simulate", { mode: "delay", ms: 1000 }],
       ]) { const b = make("button", label); b.dataset.key = d.id + label; b.onclick = act(path, { ...target, ...query }); actions.append(b); }
+      const remove = make("button", "删除", "bad");
+      remove.dataset.key = d.id + "删除";
+      remove.disabled = d.phone.connected || d.watch.connected || d.phone.wakeRequests > 0;
+      remove.title = remove.disabled ? "仍在使用，请先关闭两端模拟器" : "从 relay 中删除，不影响模拟器配对";
+      remove.onclick = () => confirm("删除 " + d.companionBundleId + "（" + (d.phone.name || d.phone.udid) + "）？\n排队的传输会一并清除，模拟器配对不受影响。") && act("/api/delete", target)();
+      actions.append(remove);
       box.append(sides, actions);
       return box;
     }

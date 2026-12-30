@@ -347,6 +347,29 @@ import Testing
         #expect(WelcomeState.decode(watch.last(.welcome)!.payload)?.receivedContext == nil)
     }
 
+    @Test func deleteForgetsOnlyUnusedDomain() throws {
+        let phone = bench.connect(bench.hello(.phone))
+        bench.connect(bench.hello(.phone, app: "com.other"))
+        bench.frame(phone, .userInfo, "u1", Data("1".utf8))
+        #expect(!bench.engine.delete(bench.domain()))
+        #expect(bench.domain().phone.items.count == 1 && !phone.closed)
+
+        bench.engine.detach(phone)
+        let wake = FakeWake()
+        bench.engine.addWake(udid: "PHONE-A", bundleId: "com.demo", slot: "0", handle: wake)
+        #expect(!bench.engine.delete(bench.domain()))
+        bench.engine.removeWake(wake)
+
+        var outcome: WaitOutcome?
+        _ = bench.engine.wait(bench.domain(), after: nil, filter: WaitFilter(path: "/a")) { outcome = $0 }
+        #expect(bench.engine.delete(bench.domain()))
+        if case .environment = outcome {} else { Issue.record("expected environment outcome") }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: bench.directory.appendingPathComponent("spool").path).isEmpty)
+        try bench.restart()
+        #expect(Array(bench.engine.domains.keys) == ["PAIR-A/com.other"])
+        #expect(bench.connect(bench.hello(.watch)).all(.userInfo).isEmpty)
+    }
+
     @Test func versionMismatchAndTestClonesAreRejected() {
         let old = bench.connect(bench.hello(.phone, version: 99))
         #expect(old.closed && old.last(.reject) != nil && old.last(.welcome) == nil)
