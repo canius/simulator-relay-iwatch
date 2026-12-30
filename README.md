@@ -1,6 +1,26 @@
 # simulator-relay-iwatch
 
-让配对的 iPhone 与 Apple Watch 模拟器通过 Mac 本机的 relay 通信，绕开模拟器上经常失灵的 WatchConnectivity。只在 Debug 模拟器中生效，真机和 Release 仍使用系统 `WCSession`。
+**让 iPhone 和 Apple Watch 模拟器稳定地互相通信，并补上模拟器自带 `WCSession` 收不到的 `transferUserInfo` 和 `transferFile`。**
+
+模拟器上的 WatchConnectivity 经常只通一个方向，而且基本不报错。本工具在 Mac 本机运行一个中转服务（relay），两端 App 通过它收发消息。接口与 `WCSession` 对齐，接入时以替换类型为主。只在 Debug 模拟器中生效，真机和 Release 仍使用系统 `WCSession`，不包含 relay 代码。
+
+| 功能 | 模拟器自带的 `WCSession` | 使用本工具 |
+|---|---|---|
+| `transferUserInfo` | **对方收不到**（[Apple 文档注明](https://developer.apple.com/documentation/watchconnectivity/wcsession/transferuserinfo(_:))） | 支持，对方离线时排队，按顺序补发 |
+| `transferFile` | **对方收不到**（[Apple 工程师说明](https://developer.apple.com/forums/thread/127460)） | 支持双向传输、进度、取消和离线排队 |
+| 消息、回复、`applicationContext` | 能用，但经常单向失灵 | 双向可用，类型和大小限制与 `WCSession` 一致 |
+| 查看消息是否送达 | 只能靠 App 自己记录 | 命令行和网页显示每条消息的方向、大小、耗时和结果 |
+| 模拟断线和延迟 | 没有 | 一条命令切换 |
+| 自动化测试 | 环境故障和业务 bug 难以区分 | 可等待指定消息送达，用退出码区分通信失败和环境异常 |
+
+此外还支持：
+
+- 手表发消息时，在后台唤醒已挂起或已终止的手机 App。
+- 多对模拟器、同一对上的多个 App 和 Xcode 并行测试同时运行，互不串消息。
+
+它不能代替真机测试，见[已知局限](#已知局限)。
+
+文档：
 
 - [docs/design.md](docs/design.md)：设计说明，包括投递规则、可达性、唤醒机制和取舍原因。修改 relay 或 SDK 前先读。
 - [docs/device-comparison.md](docs/device-comparison.md)：真机对照用例，还没有做。
